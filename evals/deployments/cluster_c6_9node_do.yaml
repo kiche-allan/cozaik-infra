@@ -1,0 +1,156 @@
+application:
+  name: qpf_evaluation
+  description: "9-node, all-DigitalOcean cluster (London DC, extends cluster_c5_8node_do.yaml)"
+
+devices:
+  # --- Edge tier (sensor-proximate, 1 vCPU / 1GB) ---
+  - id: edge0
+    type: edge_vm_calibrated
+    location: london_dc
+    components:
+      sensor_interface: true
+      compute: true
+
+  - id: edge1
+    type: edge_vm_calibrated
+    location: london_dc
+    components:
+      sensor_interface: true
+      compute: true
+
+  - id: edge2
+    type: edge_vm_calibrated
+    location: london_dc
+    components:
+      sensor_interface: true
+      compute: true
+
+  # --- Mid tier (edge gateway, 1 vCPU / ~2GB) ---
+  - id: mid0
+    type: mid_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      mqtt_broker: true
+
+  - id: mid1
+    type: mid_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      mqtt_broker: true
+
+  - id: mid2
+    type: mid_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      mqtt_broker: true
+
+  # --- Compute tier (dedicated CPU) ---
+  - id: cloud0
+    type: cloud_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      storage: true
+      mqtt_broker: true
+
+  - id: cloud1
+    type: cloud_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      storage: true
+      mqtt_broker: true
+
+  - id: cloud2
+    type: cloud_vm_calibrated
+    location: london_dc
+    components:
+      compute: true
+      storage: true
+      mqtt_broker: true
+
+network:
+  # All 9 nodes are co-located in the same DigitalOcean London DC —
+  # full mesh of local ethernet links (no cross-region/internet hops).
+  - link: [edge0, edge1]
+    type: ethernet_1g
+  - link: [edge0, edge2]
+    type: ethernet_1g
+  - link: [edge0, mid0]
+    type: ethernet_1g
+  - link: [edge0, mid1]
+    type: ethernet_1g
+  - link: [edge0, mid2]
+    type: ethernet_1g
+  - link: [edge0, cloud0]
+    type: ethernet_1g
+  - link: [edge0, cloud1]
+    type: ethernet_1g
+  - link: [edge0, cloud2]
+    type: ethernet_1g
+
+  - link: [edge1, edge2]
+    type: ethernet_1g
+  - link: [edge1, mid0]
+    type: ethernet_1g
+  - link: [edge1, mid1]
+    type: ethernet_1g
+  - link: [edge1, mid2]
+    type: ethernet_1g
+  - link: [edge1, cloud0]
+    type: ethernet_1g
+  - link: [edge1, cloud1]
+    type: ethernet_1g
+  - link: [edge1, cloud2]
+    type: ethernet_1g
+
+  - link: [edge2, mid0]
+    type: ethernet_1g
+  - link: [edge2, mid1]
+    type: ethernet_1g
+  - link: [edge2, mid2]
+    type: ethernet_1g
+  - link: [edge2, cloud0]
+    type: ethernet_1g
+  - link: [edge2, cloud1]
+    type: ethernet_1g
+  - link: [edge2, cloud2]
+    type: ethernet_1g
+
+  - link: [mid0, mid1]
+    type: ethernet_1g
+  - link: [mid0, mid2]
+    type: ethernet_1g
+  - link: [mid0, cloud0]
+    type: ethernet_1g
+  - link: [mid0, cloud1]
+    type: ethernet_1g
+  - link: [mid0, cloud2]
+    type: ethernet_1g
+
+  - link: [mid1, mid2]
+    type: ethernet_1g
+  - link: [mid1, cloud0]
+    type: ethernet_1g
+  - link: [mid1, cloud1]
+    type: ethernet_1g
+  - link: [mid1, cloud2]
+    type: ethernet_1g
+
+  - link: [mid2, cloud0]
+    type: ethernet_1g
+  - link: [mid2, cloud1]
+    type: ethernet_1g
+  - link: [mid2, cloud2]
+    type: ethernet_1g
+
+  - link: [cloud0, cloud1]
+    type: ethernet_1g
+  - link: [cloud0, cloud2]
+    type: ethernet_1g
+
+  - link: [cloud1, cloud2]
+    type: ethernet_1g

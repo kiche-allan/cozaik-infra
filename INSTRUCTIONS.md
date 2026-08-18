@@ -386,7 +386,7 @@ for device in ['edge0', 'mid0', 'cloud0']:
     entries = [e for e in all_data if e['device'] == device]
     modes = defaultdict(list)
     for e in entries:
-        modes[e['mode']].append(e['execution_ms'])
+        modes[e['mode']].append(e['duration_ms'])
     print(f'=== {device} ({len(entries)} entries) ===')
     for mode, lats in sorted(modes.items()):
         std = statistics.stdev(lats) if len(lats) > 1 else 0

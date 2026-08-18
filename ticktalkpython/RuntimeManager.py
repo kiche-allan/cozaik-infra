@@ -771,11 +771,24 @@ class TTRuntimeManagerProcess():
                 'profile': 'fast-periodic'
             }
         else:  # Slower batch system
-            heartbeat = 10.0
-            grace_multiplier = 6
+            # NOTE: the *initial* "suspected failed" trigger is gated by
+            # effective_timeout = heartbeat_interval * (2**consecutive_failures,
+            # capped at 8), which on a device's first offense is just
+            # heartbeat_interval itself (multiplier=1) — NOT grace_period_base.
+            # grace_period_base only governs the second, already-suspected
+            # phase. The synchronous post-deployment burst (contention
+            # analysis, SmartMapper, concurrent-core upgrades, clock
+            # distribution, adapter init, initial input-token delivery — see
+            # ExecuteGraphOnInputs) can take longer in real wall-clock time
+            # than a 10s heartbeat_interval allows, so every device gets
+            # marked "suspected failed" simultaneously right as execution
+            # starts. Use a much larger interval so first-offense detection
+            # can't trip within a single validation run either.
+            heartbeat = 60.0
+            grace_multiplier = 30
             return {
                 'heartbeat_interval': heartbeat,
-                'grace_period_base': heartbeat * grace_multiplier,  # 60 seconds
+                'grace_period_base': heartbeat * grace_multiplier,  # 1800 seconds
                 'stability_window': 600.0,      # 10 minutes stability
                 'reliability_window': 7200.0,   # 2 hours reliability
                 'profile': 'batch-processing'
@@ -1190,6 +1203,14 @@ class TTRuntimeManagerProcess():
                                       Recipient.ProcessNetwork)
                 self.input_network_func(network_msg)
 
+                # This per-SQ send loop blocks the message loop, so no
+                # incoming heartbeats get processed while it runs. For
+                # graphs with enough SQs it can outlast the heartbeat grace
+                # period, falsely marking devices failed mid-loop (see
+                # _refresh_connected_device_heartbeats for the same issue
+                # on the pending-graph deployment path). Refresh every
+                # iteration rather than only bookending the loop.
+                self._refresh_connected_device_heartbeats()
 
             # Use strategy determined during mapping computation
             deployment_strategy = requested_strategy
@@ -1797,8 +1818,18 @@ class TTRuntimeManagerProcess():
     def _check_device_availability(self):
         """Device availability checking with false positive protection."""
         current_time = time.time()
-    
+
         for device_id, last_heartbeat in self.device_heartbeats.items():
+            # The RTM registers itself in device_heartbeats on join (see
+            # _initialize_device_identity_tracking) but deliberately never
+            # sends itself heartbeats afterward ("Don't send heartbeats
+            # from runtime manager to itself"), so that entry's timestamp
+            # is frozen from join time and *always* eventually trips this
+            # check — the RTM can't meaningfully detect its own failure
+            # here (if this code is running, it's alive). Skip it.
+            if device_id == self.ensemble_name:
+                continue
+
             time_since_heartbeat = current_time - last_heartbeat
             current_state = self.device_states.get(device_id, 'ACTIVE')
         
@@ -2521,12 +2552,31 @@ class TTRuntimeManagerProcess():
                     Recipient.ProcessRuntimeManager)
                 self.handle_message(replay_msg)
 
+    def _refresh_connected_device_heartbeats(self):
+        """
+        Reset heartbeat timestamps for all connected devices to now.
+
+        Graph deployment below blocks this process's message loop with a
+        burst of synchronous per-device/per-SQ network sends (contention
+        analysis, clock distribution, SQ instantiation), during which no
+        incoming heartbeats get processed. Without refreshing here, devices
+        get falsely marked 'suspected failed' the moment the loop resumes,
+        purely from time spent in setup rather than an actual missed
+        heartbeat — this is what caused eval_pred/eval_train to lose all
+        their essential devices (and therefore data) on every run.
+        """
+        now = time.time()
+        for device_id in self.connected_ensembles:
+            self.device_heartbeats[device_id] = now
+
     def _execute_graph_deployment(self, graph, mapped_sqs, metadata):
         """
         Execute graph deployment after all devices are ready.
-        
+
         This is the continuation of InstantiateAndMapGraph after devices have joined.
         """
+        self._refresh_connected_device_heartbeats()
+
         mapped_ports = Mapper.generate_mapping(graph, mapped_sqs)
         self.logger.debug(f'Mapped Ports: {mapped_ports}')
 
@@ -2610,6 +2660,13 @@ class TTRuntimeManagerProcess():
                                 network_payload,
                                 Recipient.ProcessNetwork)
             self.input_network_func(network_msg)
+
+            # Bookending the refresh (before/after the loop) isn't enough:
+            # for graphs with enough SQs, this per-SQ send loop alone can run
+            # longer than the heartbeat grace period, so devices get falsely
+            # marked failed mid-loop even with the refresh above. Refresh
+            # every iteration instead (cheap dict write, no I/O).
+            self._refresh_connected_device_heartbeats()
 
         # Extract strategy and metadata
         requested_strategy = metadata.get('strategy', 'static')
@@ -3261,7 +3318,12 @@ class TTRuntimeManagerProcess():
                                 network_payload, Recipient.ProcessNetwork)
             self.logger.debug(f'Deployed SQ {deployment_name} to device {device_name}')
             self.input_network_func(network_msg)
-       
+
+            # See the identical fix in the single-app deployment loop above:
+            # this blocking per-SQ send loop can outlast the heartbeat grace
+            # period for large graphs, falsely marking devices failed.
+            self._refresh_connected_device_heartbeats()
+
         # Store deployment artifacts
         graph_key = f"{app_id}_{graph.graph_name}"
         self.instantiated_graphs[graph_key] = (graph, mapping)

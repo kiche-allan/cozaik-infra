@@ -7,52 +7,52 @@
   "trial_id": 1,
   "seed": 1,
   "mapping": {
-    "CONST-67": "edge0",
-    "READ_TTCLOCK-68": "edge0",
-    "CONST-69": "edge0",
-    "CONST-70": "edge0",
-    "MULT-71": "edge0",
-    "ADD-72": "edge0",
-    "VALUES_TO_TTTIME-73": "edge0",
-    "COPY_TTTIME-74": "edge0",
-    "CONST-75": "cloud0",
-    "train_timer_spout-76": "cloud0",
-    "azure_table_range_query-77": "cloud0",
-    "linear_regression_train-78": "edge0",
-    "annotate_dt_class-79": "edge0",
-    "decision_tree_train-80": "edge0",
-    "azure_blob_upload-81": "cloud0",
-    "mqtt_publish_train-82": "cloud0",
-    "train_sink-83": "cloud0"
+    "CONST-0": "edge0",
+    "READ_TTCLOCK-1": "edge0",
+    "CONST-2": "edge0",
+    "CONST-3": "edge0",
+    "MULT-4": "edge0",
+    "ADD-5": "edge0",
+    "VALUES_TO_TTTIME-6": "edge0",
+    "COPY_TTTIME-7": "edge0",
+    "CONST-8": "cloud0",
+    "train_timer_spout-9": "cloud0",
+    "azure_table_range_query-10": "cloud0",
+    "linear_regression_train-11": "edge0",
+    "annotate_dt_class-12": "edge0",
+    "decision_tree_train-13": "edge0",
+    "azure_blob_upload-14": "cloud0",
+    "mqtt_publish_train-15": "cloud0",
+    "train_sink-16": "cloud0"
   },
   "device_distribution": {
     "edge0": {
       "sq_count": 11,
       "sq_names": [
-        "CONST-67",
-        "READ_TTCLOCK-68",
-        "CONST-69",
-        "CONST-70",
-        "MULT-71",
-        "ADD-72",
-        "VALUES_TO_TTTIME-73",
-        "COPY_TTTIME-74",
-        "linear_regression_train-78",
-        "annotate_dt_class-79",
-        "decision_tree_train-80"
+        "CONST-0",
+        "READ_TTCLOCK-1",
+        "CONST-2",
+        "CONST-3",
+        "MULT-4",
+        "ADD-5",
+        "VALUES_TO_TTTIME-6",
+        "COPY_TTTIME-7",
+        "linear_regression_train-11",
+        "annotate_dt_class-12",
+        "decision_tree_train-13"
       ]
     },
     "cloud0": {
       "sq_count": 6,
       "sq_names": [
-        "CONST-75",
-        "train_timer_spout-76",
-        "azure_table_range_query-77",
-        "azure_blob_upload-81",
-        "mqtt_publish_train-82",
-        "train_sink-83"
+        "CONST-8",
+        "train_timer_spout-9",
+        "azure_table_range_query-10",
+        "azure_blob_upload-14",
+        "mqtt_publish_train-15",
+        "train_sink-16"
       ]
     }
   },
-  "extracted_from": "evals/results/2026-07-16_14-18-45_placement_quality\\eval_train_static.json"
+  "extracted_from": "evals/results/2026-07-22_17-33-58_placement_quality\\eval_train_static.json"
 }

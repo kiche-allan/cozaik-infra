@@ -243,6 +243,17 @@ def TTCompile(ttpython_path, library_path=None, deployment_path=None):
     if len(ttpython_path) == 0:
         raise Exception("The filename cannot be blank")
 
+    # Reset the per-process SQ/function naming counters before each compile.
+    # They're class-level itertools.count() objects (CompilerRules.py), so
+    # without this reset, compiling N workloads in one process (as
+    # evaluation.py does) makes workload 2+ get SQ names offset by however
+    # many SQs earlier workloads used — while a fresh `compile.py` subprocess
+    # per workload always starts at 0. That mismatch makes runtime mapping
+    # validation fail for any workload after the first in a shared process.
+    import itertools
+    TTGraphCompilationVisitor.func_iter = itertools.count()
+    TTGraphCompilationVisitor.sq_iter = itertools.count()
+
     # Initialize device profiles from deployment YAML before compilation.
     # This resolves device instances (e.g. cav0 -> raspberry_pi_4 specs) so that
     # task characterization produces estimates keyed by actual instance IDs.

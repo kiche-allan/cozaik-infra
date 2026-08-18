@@ -199,3 +199,16 @@ device_types:
     power_transmit: 0.5
     power_receive: 0.5
 
+  compute_vm:
+    # cpu_speed/memory_size measured via calibrate_device.py (2000 iterations,
+    # 26 RIoTBench tasks) on compute0 (3.06x) and compute1 (2.81x), 2026-07-17.
+    # power_* are NOT measured (calibrate_device.py doesn't measure power) —
+    # estimated by scaling cloud_vm_calibrated's values for 4 vCPU vs 2 vCPU.
+    description: "DigitalOcean 4-vCPU Dedicated CPU 8GB London (calibrated, mean of 2 runs)"
+    cpu_speed: 2.94
+    memory_size: 8375186227
+    power_idle: 20.0
+    power_active: 50.0
+    power_transmit: 0.5
+    power_receive: 0.5
+

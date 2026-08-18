@@ -324,18 +324,33 @@ def eval_pred(trigger):
         model_window = COPY_TTTIME(A_2, model_sampling_time)
 
         # Model retrieval from cloud: needs blob storage and MQTT broker
+        #
+        # TTDataIntervalWidth widened to 15000000 (15s), wider than the
+        # 10000000 (10s) TTPeriod: dt and lr fire on the same 10s period but
+        # 2.5s out of phase, so a window equal to the period (previous
+        # attempt) still isn't guaranteed to overlap both branches once
+        # network/scheduling jitter is added on top of that phase offset.
+        # Widening past period+phase (10s + 2.5s, plus margin) makes
+        # consecutive windows overlap each other, so dt's and lr's windows
+        # are guaranteed to intersect regardless of the phase offset.
         with TTConstraint(components=["storage", "mqtt_broker"]):
             dt_analytic = 'decision_tree'
-            dt_mqtt_notification = mqtt_subscribe_spout(model_window, dt_analytic, TTClock=root_clock, TTPeriod=10000000, TTPhase=0, TTDataIntervalWidth=5000000)
+            dt_mqtt_notification = mqtt_subscribe_spout(model_window, dt_analytic, TTClock=root_clock, TTPeriod=10000000, TTPhase=0, TTDataIntervalWidth=15000000)
             dt_model = blob_download(dt_mqtt_notification)
             lr_analytic = 'linear_regression'
-            lr_mqtt_notification = mqtt_subscribe_spout(model_window, lr_analytic, TTClock=root_clock, TTPeriod=10000000, TTPhase=2500000, TTDataIntervalWidth=5000000)
+            lr_mqtt_notification = mqtt_subscribe_spout(model_window, lr_analytic, TTClock=root_clock, TTPeriod=10000000, TTPhase=2500000, TTDataIntervalWidth=15000000)
             lr_model = blob_download(lr_mqtt_notification)
 
         # Sensor data ingestion: needs sensor hardware
+        #
+        # TTDataIntervalWidth widened to 15000000 (15s) to match the model
+        # windows above, well beyond the 3s previously used for contention
+        # jitter alone: dt_result's and error_result's inherited windows
+        # (derived from parsed's window) need to overlap the 15s model
+        # windows above, not just each other.
         with TTConstraint(components=["sensor_interface"]):
             workload = 'TAXI'
-            data_stream = pred_data_spout(sample_window, workload, TTClock=root_clock, TTPeriod=200000, TTPhase=0, TTDataIntervalWidth=100000)
+            data_stream = pred_data_spout(sample_window, workload, TTClock=root_clock, TTPeriod=200000, TTPhase=0, TTDataIntervalWidth=15000000)
             parsed = senml_parse_pred(data_stream)
 
         # Prediction and analysis: needs compute

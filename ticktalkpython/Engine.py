@@ -51,9 +51,10 @@ def _log_sq_timing(sq_name, start, end, mode, core_slot):
         return
     entry = {
         'sq_name': sq_name,
+        'device_id': os.environ.get('TTPYTHON_DEVICE_ID', ''),
         'start': start,
         'end': end,
-        'execution_ms': (end - start) * 1000,
+        'duration_ms': (end - start) * 1000,
         'mode': mode,
         'core_slot': core_slot,
         'pid': os.getpid(),

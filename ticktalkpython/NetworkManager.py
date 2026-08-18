@@ -524,7 +524,7 @@ class TTNetworkManager():
                                               Recipient.ProcessInputTokens)
 
                                 # add delay here
-                                self.send(arc_dest.ensemble_name, msg)
+                                self.create_and_send_message(arc_dest.ensemble_name, msg)
 
                         else:
                             self.logger.debug(

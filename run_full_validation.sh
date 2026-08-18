@@ -30,18 +30,30 @@ export PYTHONIOENCODING=utf-8
 SSH_KEY="$HOME/.ssh/ttpython_cluster"
 SSH_OPTS="-i $SSH_KEY -o StrictHostKeyChecking=no -o ConnectTimeout=10"
 
-CLOUD0_IP="188.166.146.111"
-MID0_IP="159.65.24.36"
-EDGE0_IP="159.65.31.18"
+CLOUD0_IP="167.99.203.239"   # RTM host
 
-DEPLOYMENT="evals/deployments/cluster_c2_heterogeneous.yaml"
-WORKLOADS="eval_etl eval_stats eval_pred eval_train"
+# Full 9-node device table: id ip device_type (one per line)
+DEVICES="
+edge0 159.65.31.18 edge_vm_calibrated
+edge1 159.65.19.149 edge_vm_calibrated
+edge2 134.209.178.31 edge_vm_calibrated
+mid0 159.65.24.36 mid_vm_calibrated
+mid1 139.59.174.8 mid_vm_calibrated
+mid2 165.232.104.191 mid_vm_calibrated
+cloud0 167.99.203.239 cloud_vm_calibrated
+cloud1 139.59.184.183 cloud_vm_calibrated
+cloud2 167.99.201.87 cloud_vm_calibrated
+"
+
+DEPLOYMENT="evals/deployments/cluster_c6_9node_do.yaml"
+WORKLOADS="eval_pred"
 STRATEGIES="qpf_makespan static random greedy"
 
-RTM_TIMEOUT=180      # Total timeout for RTM (seconds)
+RTM_TIMEOUT=400      # Total timeout for RTM (seconds)
 RTM_SUB_TIME=30      # Time to wait for devices to connect
-STREAM_TIME=60       # Stream duration (-s flag)
-DEVICE_TIMEOUT=180   # Device ensemble timeout
+STREAM_TIME=300      # Stream duration (-s flag)
+DEVICE_TIMEOUT=400   # Device ensemble timeout (kept in sync with RTM_TIMEOUT so
+                      # devices don't exit before the RTM does)
 
 RESULTS_DIR=""       # Set after analytical experiments run
 MAPPINGS_DIR="evals/runtime_mappings"
@@ -57,42 +69,53 @@ log() {
 ssh_cmd() {
     local ip=$1
     shift
-    ssh $SSH_OPTS root@$ip "$@"
+    # </dev/null is required: without it, the first ssh call inside a
+    # `while read <<< "$DEVICES"` loop consumes the rest of the here-string
+    # as its own stdin, silently truncating the loop to one iteration.
+    ssh $SSH_OPTS root@$ip "$@" < /dev/null
 }
 
 scp_to() {
     local ip=$1
     local src=$2
     local dst=$3
-    scp $SSH_OPTS "$src" root@$ip:"$dst"
+    scp $SSH_OPTS "$src" root@$ip:"$dst" < /dev/null
 }
 
 scp_from() {
     local ip=$1
     local src=$2
     local dst=$3
-    timeout 15 scp $SSH_OPTS root@$ip:"$src" "$dst" 2>/dev/null || true
+    timeout 15 scp $SSH_OPTS root@$ip:"$src" "$dst" < /dev/null 2>/dev/null || true
 }
 
 kill_leftover_processes() {
     log "    Killing leftover TTPython processes on all VMs..."
-    for IP in $CLOUD0_IP $MID0_IP $EDGE0_IP; do
-        ssh_cmd $IP "pkill -f 'runrtm.py\|runens.py' 2>/dev/null; sleep 1" &
-    done
+    # -9 (SIGKILL, not graceful SIGTERM) and a longer settle time: some
+    # devices (e.g. cloud0 under a "greedy" mapping) end up with 25+
+    # per-SQ dedicated child processes to tear down, and a bare `pkill` +
+    # 1s wasn't reliably freeing the RTM's UDP port before the next
+    # deployment tried to bind it (OSError: Address already in use ->
+    # NetworkManager dies -> 0 devices ever connect -> 0 data collected).
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
+        ssh_cmd $IP "pkill -9 -f 'runrtm.py\|runens.py' 2>/dev/null; sleep 3" &
+    done <<< "$DEVICES"
     wait
-    sleep 2
+    sleep 5
 }
 
 check_connectivity() {
     log "Checking cluster connectivity..."
-    for IP in $CLOUD0_IP $MID0_IP $EDGE0_IP; do
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
         if ssh_cmd $IP "echo ok" > /dev/null 2>&1; then
-            log "  $IP: OK"
+            log "  $DID ($IP): OK"
         else
-            log "  $IP: FAILED — aborting"
+            log "  $DID ($IP): FAILED — aborting"
             exit 1
         fi
-    done
+    done <<< "$DEVICES"
     log "All VMs reachable."
 }
 
@@ -158,9 +181,10 @@ extract_mappings() {
 
 push_to_vms() {
     log "========== STEP 4: Pushing code and data to VMs =========="
-    
-    for IP in $CLOUD0_IP $MID0_IP $EDGE0_IP; do
-        log "  Pushing to $IP..."
+
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
+        log "  Pushing to $DID ($IP)..."
 
         # Push core code (tar over ssh — rsync unavailable in this shell)
         ssh_cmd $IP "mkdir -p ~/ttpython"
@@ -173,10 +197,10 @@ push_to_vms() {
 
         # Ensure riotbench_provider is at root level
         scp_to $IP "evals/workloads/riotbench_provider.py" "~/ttpython/riotbench_provider.py"
-        
+
         # Ensure import os is in runrtm.py
         ssh_cmd $IP "grep -q '^import os' ~/ttpython/runrtm.py || sed -i '1s/^/import os\n/' ~/ttpython/runrtm.py"
-    done
+    done <<< "$DEVICES"
     
     # Push pickles to RTM (cloud0)
     log "  Pushing pickles to cloud0..."
@@ -228,12 +252,13 @@ print(f\"{d.get('predicted_makespan_ms', 0):.1f}\")
     
     # Kill any leftover processes from previous run
     kill_leftover_processes
-    
+
     # Clean old logs for this run on all VMs
-    for IP in $CLOUD0_IP $MID0_IP $EDGE0_IP; do
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
         ssh_cmd $IP "rm -f ~/ttpython/runtime_log_${run_label}.jsonl ~/ttpython/runtime_log_${workload}.jsonl" 2>/dev/null || true
-    done
-    
+    done <<< "$DEVICES"
+
     # Start RTM on cloud0 (background)
     log "    Starting RTM on cloud0..."
     ssh_cmd $CLOUD0_IP "
@@ -247,71 +272,53 @@ print(f\"{d.get('predicted_makespan_ms', 0):.1f}\")
             > /tmp/rtm_${run_label}.log 2>&1
     " &
     local RTM_PID=$!
-    
+
     # Wait for RTM to initialize
     log "    Waiting ${RTM_SUB_TIME}s for RTM to initialize..."
     sleep 15
-    
-    # Start cloud0 device (background)
-    log "    Starting cloud0 device..."
-    ssh_cmd $CLOUD0_IP "
-        cd ~/ttpython
-        export TTPYTHON_RUN_LABEL=${run_label}
-        export TTPYTHON_PREDICTED_MS=${predicted_ms}
-        echo '' | python3 runens.py cloud0 9002 \
-            --ip ${CLOUD0_IP} --rtm_ip ${CLOUD0_IP} --rtm_port 9000 \
-            --device-type cloud_vm_calibrated --timeout ${DEVICE_TIMEOUT} \
-            > /tmp/cloud0_${run_label}.log 2>&1
-    " &
-    local CLOUD0_PID=$!
-    
-    # Start mid0 device (background)
-    log "    Starting mid0 device..."
-    ssh_cmd $MID0_IP "
-        cd ~/ttpython
-        export TTPYTHON_RUN_LABEL=${run_label}
-        export TTPYTHON_PREDICTED_MS=${predicted_ms}
-        echo '' | python3 runens.py mid0 9002 \
-            --ip ${MID0_IP} --rtm_ip ${CLOUD0_IP} --rtm_port 9000 \
-            --device-type mid_vm_calibrated --timeout ${DEVICE_TIMEOUT} \
-            > /tmp/mid0_${run_label}.log 2>&1
-    " &
-    local MID0_PID=$!
-    
-    # Start edge0 device (background)
-    log "    Starting edge0 device..."
-    ssh_cmd $EDGE0_IP "
-        cd ~/ttpython
-        export TTPYTHON_RUN_LABEL=${run_label}
-        export TTPYTHON_PREDICTED_MS=${predicted_ms}
-        echo '' | python3 runens.py edge0 9002 \
-            --ip ${EDGE0_IP} --rtm_ip ${CLOUD0_IP} --rtm_port 9000 \
-            --device-type edge_vm_calibrated --timeout ${DEVICE_TIMEOUT} \
-            > /tmp/edge0_${run_label}.log 2>&1
-    " &
-    local EDGE0_PID=$!
-    
+
+    # Start every device (background), collecting PIDs to wait on
+    local DEVICE_PIDS=()
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
+        log "    Starting $DID device ($DTYPE)..."
+        ssh_cmd $IP "
+            cd ~/ttpython
+            export TTPYTHON_RUN_LABEL=${run_label}
+            export TTPYTHON_PREDICTED_MS=${predicted_ms}
+            echo '' | python3 runens.py ${DID} 9002 \
+                --ip ${IP} --rtm_ip ${CLOUD0_IP} --rtm_port 9000 \
+                --device-type ${DTYPE} --timeout ${DEVICE_TIMEOUT} \
+                > /tmp/${DID}_${run_label}.log 2>&1
+        " &
+        DEVICE_PIDS+=($!)
+    done <<< "$DEVICES"
+
     # Wait for all processes to complete
     log "    Waiting for deployment to complete (up to ${RTM_TIMEOUT}s)..."
     wait $RTM_PID 2>/dev/null || true
-    wait $CLOUD0_PID 2>/dev/null || true
-    wait $MID0_PID 2>/dev/null || true
-    wait $EDGE0_PID 2>/dev/null || true
-    
+    for PID in "${DEVICE_PIDS[@]}"; do
+        wait $PID 2>/dev/null || true
+    done
+
     log "    Run complete. Collecting logs..."
-    
+
     # Collect JSONL logs from all VMs (sink could be on any device)
-    for IP in $CLOUD0_IP $MID0_IP $EDGE0_IP; do
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
         scp_from $IP "~/ttpython/runtime_log_${run_label}.jsonl" \
             "${LOGS_DIR}/runtime_log_${run_label}_from_$(echo $IP | tr '.' '_').jsonl"
-    done
-    
+    done <<< "$DEVICES"
+
     # Collect RTM log for debugging
     scp_from $CLOUD0_IP "/tmp/rtm_${run_label}.log" "${LOGS_DIR}/debug_rtm_${run_label}.log"
-    scp_from $CLOUD0_IP "/tmp/cloud0_${run_label}.log" "${LOGS_DIR}/debug_cloud0_${run_label}.log"
-    scp_from $MID0_IP "/tmp/mid0_${run_label}.log" "${LOGS_DIR}/debug_mid0_${run_label}.log"
-    scp_from $EDGE0_IP "/tmp/edge0_${run_label}.log" "${LOGS_DIR}/debug_edge0_${run_label}.log"
-    
+
+    # Collect per-device debug logs
+    while read -r DID IP DTYPE; do
+        [ -z "$IP" ] && continue
+        scp_from $IP "/tmp/${DID}_${run_label}.log" "${LOGS_DIR}/debug_${DID}_${run_label}.log"
+    done <<< "$DEVICES"
+
     # Merge JSONL logs (sink could be on any device)
     cat ${LOGS_DIR}/runtime_log_${run_label}_from_*.jsonl \
         2>/dev/null | sort -u > ${LOGS_DIR}/runtime_log_${run_label}.jsonl 2>/dev/null || true

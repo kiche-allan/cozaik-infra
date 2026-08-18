@@ -2,88 +2,103 @@
   "run_id": "eval_pred_random",
   "workload": "eval_pred",
   "strategy": "random",
-  "predicted_makespan_ms": 344.20447515458375,
-  "predicted_energy_joules": 5.695394492039599,
-  "trial_id": 10,
-  "seed": 10,
+  "predicted_makespan_ms": 259.55912846108265,
+  "predicted_energy_joules": 5.5747520563799915,
+  "trial_id": 26,
+  "seed": 26,
   "mapping": {
-    "CONST-37": "cloud0",
-    "CONST-38": "edge0",
-    "READ_TTCLOCK-39": "mid0",
-    "CONST-40": "mid0",
-    "CONST-41": "cloud0",
-    "CONST-46": "edge0",
-    "CONST-47": "edge0",
-    "CONST-52": "mid0",
-    "CONST-55": "mid0",
-    "CONST-58": "mid0",
-    "COPY_TTTIME-45": "cloud0",
-    "COPY_TTTIME-51": "edge0",
-    "ADD-43": "mid0",
-    "ADD-49": "mid0",
-    "VALUES_TO_TTTIME-44": "mid0",
-    "VALUES_TO_TTTIME-50": "mid0",
-    "MULT-42": "cloud0",
-    "MULT-48": "edge0",
-    "mqtt_subscribe_spout-53": "edge0",
-    "mqtt_subscribe_spout-56": "edge0",
-    "pred_data_spout-59": "cloud0",
-    "blob_download-54": "edge0",
-    "blob_download-57": "edge0",
-    "senml_parse_pred-60": "cloud0",
-    "decision_tree_classify-61": "mid0",
-    "linear_regression_predict-62": "mid0",
-    "block_window_average-63": "cloud0",
-    "mqtt_publish_pred-65": "mid0",
-    "error_estimation-64": "edge0",
-    "pred_sink-66": "mid0"
+    "CONST-0": "mid0",
+    "CONST-1": "mid0",
+    "READ_TTCLOCK-2": "cloud0",
+    "CONST-3": "cloud2",
+    "CONST-4": "edge0",
+    "CONST-9": "edge2",
+    "CONST-10": "cloud1",
+    "CONST-15": "edge0",
+    "CONST-18": "cloud2",
+    "CONST-21": "edge2",
+    "COPY_TTTIME-8": "mid0",
+    "COPY_TTTIME-14": "mid0",
+    "ADD-6": "cloud0",
+    "VALUES_TO_TTTIME-13": "cloud0",
+    "ADD-12": "cloud0",
+    "VALUES_TO_TTTIME-7": "cloud0",
+    "MULT-5": "cloud0",
+    "MULT-11": "mid0",
+    "mqtt_subscribe_spout-16": "cloud0",
+    "mqtt_subscribe_spout-19": "mid0",
+    "pred_data_spout-22": "edge0",
+    "blob_download-17": "cloud0",
+    "blob_download-20": "mid0",
+    "senml_parse_pred-23": "edge0",
+    "decision_tree_classify-24": "mid0",
+    "linear_regression_predict-25": "edge2",
+    "block_window_average-26": "edge0",
+    "mqtt_publish_pred-28": "mid0",
+    "error_estimation-27": "edge2",
+    "pred_sink-29": "mid0"
   },
   "device_distribution": {
-    "cloud0": {
-      "sq_count": 7,
+    "mid0": {
+      "sq_count": 10,
       "sq_names": [
-        "CONST-37",
-        "CONST-41",
-        "COPY_TTTIME-45",
-        "MULT-42",
-        "pred_data_spout-59",
-        "senml_parse_pred-60",
-        "block_window_average-63"
+        "CONST-0",
+        "CONST-1",
+        "COPY_TTTIME-8",
+        "COPY_TTTIME-14",
+        "MULT-11",
+        "mqtt_subscribe_spout-19",
+        "blob_download-20",
+        "decision_tree_classify-24",
+        "mqtt_publish_pred-28",
+        "pred_sink-29"
+      ]
+    },
+    "cloud0": {
+      "sq_count": 8,
+      "sq_names": [
+        "READ_TTCLOCK-2",
+        "ADD-6",
+        "VALUES_TO_TTTIME-13",
+        "ADD-12",
+        "VALUES_TO_TTTIME-7",
+        "MULT-5",
+        "mqtt_subscribe_spout-16",
+        "blob_download-17"
+      ]
+    },
+    "cloud2": {
+      "sq_count": 2,
+      "sq_names": [
+        "CONST-3",
+        "CONST-18"
       ]
     },
     "edge0": {
-      "sq_count": 10,
+      "sq_count": 5,
       "sq_names": [
-        "CONST-38",
-        "CONST-46",
-        "CONST-47",
-        "COPY_TTTIME-51",
-        "MULT-48",
-        "mqtt_subscribe_spout-53",
-        "mqtt_subscribe_spout-56",
-        "blob_download-54",
-        "blob_download-57",
-        "error_estimation-64"
+        "CONST-4",
+        "CONST-15",
+        "pred_data_spout-22",
+        "senml_parse_pred-23",
+        "block_window_average-26"
       ]
     },
-    "mid0": {
-      "sq_count": 13,
+    "edge2": {
+      "sq_count": 4,
       "sq_names": [
-        "READ_TTCLOCK-39",
-        "CONST-40",
-        "CONST-52",
-        "CONST-55",
-        "CONST-58",
-        "ADD-43",
-        "ADD-49",
-        "VALUES_TO_TTTIME-44",
-        "VALUES_TO_TTTIME-50",
-        "decision_tree_classify-61",
-        "linear_regression_predict-62",
-        "mqtt_publish_pred-65",
-        "pred_sink-66"
+        "CONST-9",
+        "CONST-21",
+        "linear_regression_predict-25",
+        "error_estimation-27"
+      ]
+    },
+    "cloud1": {
+      "sq_count": 1,
+      "sq_names": [
+        "CONST-10"
       ]
     }
   },
-  "extracted_from": "evals/results/2026-07-16_14-18-45_placement_quality\\eval_pred_random.json"
+  "extracted_from": "evals/results/2026-07-27_13-21-26_placement_quality\\eval_pred_random.json"
 }
