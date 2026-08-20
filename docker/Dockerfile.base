@@ -1,0 +1,51 @@
+FROM python:3.12-slim
+
+LABEL maintainer="Allan Kiche <allankiche18@gmail.com>"
+LABEL project="cozaik-infra"
+LABEL component="base"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    graphviz \
+    libgraphviz-dev \
+    gcc \
+    g++ \
+    libffi-dev \
+    pkg-config \
+    iproute2 \
+    procps \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    astor==0.8.1 \
+    astunparse==1.6.3 \
+    dill==0.4.0 \
+    graphviz==0.21 \
+    intervaltree==3.1.0 \
+    matplotlib==3.10.7 \
+    multiprocess==0.70.18 \
+    networkx==3.5 \
+    numpy==2.3.3 \
+    pillow==11.3.0 \
+    pydot==1.2.4 \
+    pygraphviz \
+    PyYAML \
+    requests \
+    simpy \
+    six \
+    sortedcontainers==2.4.0 \
+    timedinput==0.1.1 \
+    psutil \
+    prometheus-client
+
+COPY ticktalkpython/ ./ticktalkpython/
+COPY output_functions.py ./
+COPY device_types.yaml ./
+COPY network_types.yaml ./
+COPY evals/ ./evals/
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONUTF8=1
+ENV PYTHONPATH=/app
