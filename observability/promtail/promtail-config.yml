@@ -1,0 +1,72 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+
+  # Scrape all Docker container logs
+  - job_name: "docker-containers"
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: label
+            values: ["com.docker.compose.project=docker"]
+    relabel_configs:
+
+      # Use container name as the stream label
+      - source_labels: ["__meta_docker_container_name"]
+        target_label: "container"
+        regex: "/?(.*)"
+
+      # Extract the Cozaik component label (rtm or ensemble)
+      - source_labels: ["__meta_docker_container_label_component"]
+        target_label: "component"
+
+      # Tag each log stream with the project name
+      - source_labels: ["__meta_docker_container_label_project"]
+        target_label: "project"
+
+    pipeline_stages:
+
+      # Parse RTM log lines that match known patterns
+      - match:
+          selector: '{component="rtm"}'
+          stages:
+            - regex:
+                expression: '(?P<level>INFO|DEBUG|WARNING|ERROR|CRITICAL)'
+            - labels:
+                level:
+
+      # Tag heartbeat messages for easy filtering in Grafana
+      - match:
+          selector: '{component="rtm"}'
+          stages:
+            - regex:
+                expression: '(?P<heartbeat>Heartbeat received from|suspected failed|FAILED)'
+            - labels:
+                heartbeat:
+
+      # Tag ensemble token delivery logs
+      - match:
+          selector: '{component="ensemble"}'
+          stages:
+            - regex:
+                expression: '(?P<token_event>SendTokenList|InputToken|TTEmpty)'
+            - labels:
+                token_event:
+
+      # Tag adaptation events
+      - match:
+          selector: '{component="rtm"}'
+          stages:
+            - regex:
+                expression: '(?P<adaptation>adaptation|remapped|degraded|orphaned)'
+            - labels:
+                adaptation:

@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cozaik-rtm
+  namespace: cozaik
+  labels:
+    app: cozaik-rtm
+    component: rtm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cozaik-rtm
+  template:
+    metadata:
+      labels:
+        app: cozaik-rtm
+        component: rtm
+    spec:
+      containers:
+        - name: rtm
+          image: registry.digitalocean.com/cozaik-registry/cozaik-rtm:latest
+          ports:
+            - containerPort: 9000
+              protocol: UDP
+              name: rtm-udp
+            - containerPort: 9090
+              protocol: TCP
+              name: metrics
+          env:
+            - name: RTM_PORT
+              value: "9000"
+            - name: RTM_TIMEOUT
+              value: "600"
+            - name: RTM_DEBUG
+              value: "0"
+            - name: RTM_DEPLOYMENT
+              value: "evals/deployments/cluster_c6_9node_do.yaml"
+            - name: RTM_PICKLE
+              value: "evals/compiled/eval_stats.pkl"
+            - name: RTM_MAPPING
+              value: "evals/mappings/mapping_eval_stats_qpf_makespan.json"
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 9090
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: 9090
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+      imagePullSecrets:
+        - name: registry-credentials
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cozaik-rtm
+  namespace: cozaik
+  labels:
+    app: cozaik-rtm
+spec:
+  selector:
+    app: cozaik-rtm
+  ports:
+    - name: rtm-udp
+      protocol: UDP
+      port: 9000
+      targetPort: 9000
+    - name: metrics
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
+  type: ClusterIP

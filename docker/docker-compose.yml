@@ -1,0 +1,294 @@
+version: "3.9"
+
+networks:
+  cozaik-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+volumes:
+  results:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+
+services:
+
+  # ── RTM ──────────────────────────────────────────────────────────────────
+  rtm:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rtm
+    container_name: cozaik-rtm
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.10
+    ports:
+      - "9000:9000/udp"
+      - "9090:9090"
+    environment:
+      RTM_PORT: "9000"
+      RTM_TIMEOUT: "600"
+      RTM_DEPLOYMENT: "evals/deployments/cluster_c6_9node_do.yaml"
+      RTM_PICKLE: "evals/compiled/eval_stats.pkl"
+      RTM_MAPPING: "evals/mappings/mapping_eval_stats_qpf_makespan.json"
+      RTM_DEBUG: "0"
+    volumes:
+      - results:/app/evals/results
+
+  # ── Ensembles ─────────────────────────────────────────────────────────────
+  edge0:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-edge0
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.20
+    ports:
+      - "9101:9091"
+    environment:
+      ENSEMBLE_NAME: "edge0"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "1.21"
+      CONCURRENT_CAPACITY: "1"
+    depends_on:
+      - rtm
+
+  edge1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-edge1
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.21
+    ports:
+      - "9102:9091"
+    environment:
+      ENSEMBLE_NAME: "edge1"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "2.52"
+      CONCURRENT_CAPACITY: "1"
+    depends_on:
+      - rtm
+
+  edge2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-edge2
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.22
+    ports:
+      - "9103:9091"
+    environment:
+      ENSEMBLE_NAME: "edge2"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "1.15"
+      CONCURRENT_CAPACITY: "1"
+    depends_on:
+      - rtm
+
+  mid0:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-mid0
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.30
+    ports:
+      - "9104:9091"
+    environment:
+      ENSEMBLE_NAME: "mid0"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "2.43"
+      CONCURRENT_CAPACITY: "2"
+    depends_on:
+      - rtm
+
+  mid1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-mid1
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.31
+    ports:
+      - "9105:9091"
+    environment:
+      ENSEMBLE_NAME: "mid1"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "1.19"
+      CONCURRENT_CAPACITY: "1"
+    depends_on:
+      - rtm
+
+  mid2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-mid2
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.32
+    ports:
+      - "9106:9091"
+    environment:
+      ENSEMBLE_NAME: "mid2"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "0.94"
+      CONCURRENT_CAPACITY: "2"
+    depends_on:
+      - rtm
+
+  cloud0:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-cloud0
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.40
+    ports:
+      - "9107:9091"
+    environment:
+      ENSEMBLE_NAME: "cloud0"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "1.22"
+      CONCURRENT_CAPACITY: "4"
+    depends_on:
+      - rtm
+
+  cloud1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-cloud1
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.41
+    ports:
+      - "9108:9091"
+    environment:
+      ENSEMBLE_NAME: "cloud1"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "2.80"
+      CONCURRENT_CAPACITY: "4"
+    depends_on:
+      - rtm
+
+  cloud2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ensemble
+    container_name: cozaik-cloud2
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.42
+    ports:
+      - "9109:9091"
+    environment:
+      ENSEMBLE_NAME: "cloud2"
+      ENSEMBLE_PORT: "9001"
+      RTM_HOST: "rtm"
+      RTM_PORT: "9000"
+      CPU_SPEED: "3.40"
+      CONCURRENT_CAPACITY: "4"
+    depends_on:
+      - rtm
+
+  # ── Observability ─────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: cozaik-prometheus
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.50
+    ports:
+      - "9092:9090"
+    volumes:
+      - ../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: cozaik-grafana
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.51
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../observability/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ../observability/grafana/datasources:/etc/grafana/provisioning/datasources
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "cozaik2026"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    depends_on:
+      - prometheus
+      - loki
+
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: cozaik-loki
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.52
+    ports:
+      - "3100:3100"
+    volumes:
+      - ../observability/loki/loki-config.yml:/etc/loki/loki-config.yml
+      - loki-data:/loki
+    command: -config.file=/etc/loki/loki-config.yml
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: cozaik-promtail
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.53
+    volumes:
+      - ../observability/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: -config.file=/etc/promtail/promtail-config.yml
+    depends_on:
+      - loki
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.55
+    container_name: cozaik-jaeger
+    networks:
+      cozaik-net:
+        ipv4_address: 172.20.0.54
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"

@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cozaik-config
+  namespace: cozaik
+data:
+  # Device tier assignments — matches manual cluster calibration
+  # Used by ensemble pods to self-identify their tier
+  edge_cpu_speeds: "edge0=1.21,edge1=2.52,edge2=1.15"
+  mid_cpu_speeds: "mid0=2.43,mid1=1.19,mid2=0.94"
+  cloud_cpu_speeds: "cloud0=1.22,cloud1=2.80,cloud2=3.40"
+
+  edge_cores: "1"
+  mid_cores: "2"
+  cloud_cores: "4"
+
+  # RTM connection config
+  rtm_host: "cozaik-rtm.cozaik.svc.cluster.local"
+  rtm_port: "9000"
+  rtm_timeout: "600"
+
+  # Experiment defaults
+  default_strategy: "qpf_makespan"
+  default_qpf_trials: "1000"
+  default_outer_trials: "30"

@@ -1,0 +1,224 @@
+{
+"title": "Cozaik QPF Overview",
+"uid": "cozaik-overview",
+"schemaVersion": 38,
+"version": 1,
+"refresh": "15s",
+"time": { "from": "now-1h", "to": "now" },
+"panels": [
+{
+"id": 1,
+"title": "Connected Devices",
+"type": "stat",
+"gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "cozaik_connected_devices_total",
+"legendFormat": "Devices"
+}
+],
+"options": {
+"colorMode": "background",
+"graphMode": "none",
+"textMode": "value"
+},
+"fieldConfig": {
+"defaults": {
+"thresholds": {
+"steps": [
+{ "color": "red", "value": 0 },
+{ "color": "yellow", "value": 5 },
+{ "color": "green", "value": 9 }
+]
+}
+}
+}
+},
+{
+"id": 2,
+"title": "Heartbeat Failures",
+"type": "stat",
+"gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "increase(cozaik_heartbeat_failures_total[5m])",
+"legendFormat": "Failures (5m)"
+}
+],
+"options": {
+"colorMode": "background",
+"graphMode": "none"
+},
+"fieldConfig": {
+"defaults": {
+"thresholds": {
+"steps": [
+{ "color": "green", "value": 0 },
+{ "color": "yellow", "value": 1 },
+{ "color": "red", "value": 3 }
+]
+}
+}
+}
+},
+{
+"id": 3,
+"title": "Adaptation Events",
+"type": "stat",
+"gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "cozaik_adaptation_triggered_total",
+"legendFormat": "Adaptations"
+}
+],
+"options": {
+"colorMode": "background",
+"graphMode": "none"
+}
+},
+{
+"id": 4,
+"title": "Active Strategy",
+"type": "stat",
+"gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "cozaik_active_strategy",
+"legendFormat": "Strategy"
+}
+],
+"options": {
+"colorMode": "none",
+"graphMode": "none",
+"textMode": "value"
+}
+},
+{
+"id": 5,
+"title": "SQ Executions per Device",
+"type": "timeseries",
+"gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "rate(cozaik_sq_executions_total[1m])",
+"legendFormat": "{{device}} - {{sq_name}}"
+}
+],
+"fieldConfig": {
+"defaults": {
+"unit": "ops",
+"custom": { "lineWidth": 2 }
+}
+}
+},
+{
+"id": 6,
+"title": "SQ Execution Latency (ms)",
+"type": "timeseries",
+"gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "histogram_quantile(0.50, rate(cozaik_sq_duration_seconds_bucket[1m])) * 1000",
+"legendFormat": "p50 - {{device}}"
+},
+{
+"datasource": "Prometheus",
+"expr": "histogram_quantile(0.95, rate(cozaik_sq_duration_seconds_bucket[1m])) * 1000",
+"legendFormat": "p95 - {{device}}"
+}
+],
+"fieldConfig": {
+"defaults": {
+"unit": "ms",
+"custom": { "lineWidth": 2 }
+}
+}
+},
+{
+"id": 7,
+"title": "Token Delivery Rate",
+"type": "timeseries",
+"gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "rate(cozaik_tokens_sent_total[1m])",
+"legendFormat": "Sent - {{device}}"
+},
+{
+"datasource": "Prometheus",
+"expr": "rate(cozaik_tokens_received_total[1m])",
+"legendFormat": "Received - {{device}}"
+}
+],
+"fieldConfig": {
+"defaults": {
+"unit": "ops",
+"custom": { "lineWidth": 2 }
+}
+}
+},
+{
+"id": 8,
+"title": "Contention Mode per Device",
+"type": "bargauge",
+"gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+"targets": [
+{
+"datasource": "Prometheus",
+"expr": "cozaik_contention_mode",
+"legendFormat": "{{device}} - {{mode}}"
+}
+],
+"options": {
+"orientation": "horizontal",
+"displayMode": "gradient"
+}
+},
+{
+"id": 9,
+"title": "RTM + Ensemble Logs",
+"type": "logs",
+"gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 },
+"targets": [
+{
+"datasource": "Loki",
+"expr": "{project=\"cozaik\"} |= \"\"",
+"legendFormat": ""
+}
+],
+"options": {
+"showTime": true,
+"showLabels": true,
+"wrapLogMessage": true,
+"sortOrder": "Descending"
+}
+},
+{
+"id": 10,
+"title": "Heartbeat Failure Logs",
+"type": "logs",
+"gridPos": { "x": 0, "y": 28, "w": 24, "h": 6 },
+"targets": [
+{
+"datasource": "Loki",
+"expr": "{component=\"rtm\"} |= \"suspected failed\"",
+"legendFormat": ""
+}
+],
+"options": {
+"showTime": true,
+"showLabels": true,
+"wrapLogMessage": true,
+"sortOrder": "Descending"
+}
+}
+]
+}

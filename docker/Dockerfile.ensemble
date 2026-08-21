@@ -1,0 +1,18 @@
+FROM cozaik-base:latest
+
+LABEL component="ensemble"
+
+COPY runens.py ./
+COPY evals/workloads/ ./evals/workloads/
+COPY resources/ ./resources/
+
+EXPOSE 9001/udp
+EXPOSE 9091
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:9091/metrics || exit 1
+
+COPY docker/entrypoints/ensemble-entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+
+ENTRYPOINT ["./entrypoint.sh"]

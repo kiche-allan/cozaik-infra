@@ -1,0 +1,101 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: "cozaik"
+    environment: "containerized"
+
+scrape_configs:
+
+  # RTM metrics
+  - job_name: "cozaik-rtm"
+    static_configs:
+      - targets: ["rtm:9090"]
+        labels:
+          component: "rtm"
+          device: "rtm"
+
+  # Ensemble metrics — one target per container
+  - job_name: "cozaik-ensembles"
+    static_configs:
+      - targets:
+          - "edge0:9091"
+          - "edge1:9091"
+          - "edge2:9091"
+          - "mid0:9091"
+          - "mid1:9091"
+          - "mid2:9091"
+          - "cloud0:9091"
+          - "cloud1:9091"
+          - "cloud2:9091"
+        labels:
+          component: "ensemble"
+
+      # Per-device labels for filtering in Grafana
+      - targets: ["edge0:9091"]
+        labels:
+          device: "edge0"
+          tier: "edge"
+          cpu_speed: "1.21"
+          cores: "1"
+
+      - targets: ["edge1:9091"]
+        labels:
+          device: "edge1"
+          tier: "edge"
+          cpu_speed: "2.52"
+          cores: "1"
+
+      - targets: ["edge2:9091"]
+        labels:
+          device: "edge2"
+          tier: "edge"
+          cpu_speed: "1.15"
+          cores: "1"
+
+      - targets: ["mid0:9091"]
+        labels:
+          device: "mid0"
+          tier: "mid"
+          cpu_speed: "2.43"
+          cores: "2"
+
+      - targets: ["mid1:9091"]
+        labels:
+          device: "mid1"
+          tier: "mid"
+          cpu_speed: "1.19"
+          cores: "1"
+
+      - targets: ["mid2:9091"]
+        labels:
+          device: "mid2"
+          tier: "mid"
+          cpu_speed: "0.94"
+          cores: "2"
+
+      - targets: ["cloud0:9091"]
+        labels:
+          device: "cloud0"
+          tier: "cloud"
+          cpu_speed: "1.22"
+          cores: "4"
+
+      - targets: ["cloud1:9091"]
+        labels:
+          device: "cloud1"
+          tier: "cloud"
+          cpu_speed: "2.80"
+          cores: "4"
+
+      - targets: ["cloud2:9091"]
+        labels:
+          device: "cloud2"
+          tier: "cloud"
+          cpu_speed: "3.40"
+          cores: "4"
+
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

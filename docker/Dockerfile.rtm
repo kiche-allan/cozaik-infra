@@ -1,0 +1,20 @@
+FROM cozaik-base:latest
+
+LABEL component="rtm"
+
+COPY runrtm.py ./
+COPY compile.py ./
+COPY evaluation.py ./
+COPY runtime_adaptation_evaluation.py ./
+COPY runtime_validation.py ./
+
+EXPOSE 9000/udp
+EXPOSE 9090
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:9090/metrics || exit 1
+
+COPY docker/entrypoints/rtm-entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+
+ENTRYPOINT ["./entrypoint.sh"]
